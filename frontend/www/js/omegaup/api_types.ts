@@ -2826,6 +2826,25 @@ export namespace types {
     };
   }
 
+  export interface AdminSchoolReferenceCounts {
+    coder_of_the_month: number;
+    courses: number;
+    identities_schools: number;
+    school_of_the_month: number;
+    schools_problems_solved_per_month: number;
+    submissions: number;
+    user_rank: number;
+  }
+
+  export interface AdminSchoolReviewRow {
+    country_id?: string;
+    country_name?: string;
+    name: string;
+    school_id: number;
+    state_id?: string;
+    state_name?: string;
+  }
+
   export interface AiEditorialJobDetails {
     created_at: Date;
     error_message?: string;
@@ -5611,6 +5630,11 @@ export namespace messages {
   export type AdminGetRoleDetailsResponse = types.RoleDetails;
   export type AdminGetRolesRequest = { [key: string]: any };
   export type AdminGetRolesResponse = { roles: types.RoleSummary[] };
+  export type AdminGetSchoolDetailsRequest = { [key: string]: any };
+  export type AdminGetSchoolDetailsResponse = {
+    reference_counts: types.AdminSchoolReferenceCounts;
+    school: types.AdminSchoolReviewRow;
+  };
   export type AdminGetSystemSettingsRequest = { [key: string]: any };
   export type AdminGetSystemSettingsResponse = {
     settings: { ephemeralGraderEnabled: boolean };
@@ -5631,6 +5655,10 @@ export namespace messages {
   };
   export type AdminRerunCronRequest = { [key: string]: any };
   export type AdminRerunCronResponse = { queued: boolean };
+  export type AdminSearchSchoolsRequest = { [key: string]: any };
+  export type AdminSearchSchoolsResponse = {
+    schools: types.AdminSchoolReviewRow[];
+  };
   export type AdminSetCronJobEnabledRequest = { [key: string]: any };
   export type AdminSetCronJobEnabledResponse = {};
   export type AdminSetMaintenanceModeRequest = { [key: string]: any };
@@ -6670,6 +6698,9 @@ export namespace controllers {
     getRoles: (
       params?: messages.AdminGetRolesRequest,
     ) => Promise<messages.AdminGetRolesResponse>;
+    getSchoolDetails: (
+      params?: messages.AdminGetSchoolDetailsRequest,
+    ) => Promise<messages.AdminGetSchoolDetailsResponse>;
     getSystemSettings: (
       params?: messages.AdminGetSystemSettingsRequest,
     ) => Promise<messages.AdminGetSystemSettingsResponse>;
@@ -6679,6 +6710,9 @@ export namespace controllers {
     rerunCron: (
       params?: messages.AdminRerunCronRequest,
     ) => Promise<messages.AdminRerunCronResponse>;
+    searchSchools: (
+      params?: messages.AdminSearchSchoolsRequest,
+    ) => Promise<messages.AdminSearchSchoolsResponse>;
     setCronJobEnabled: (
       params?: messages.AdminSetCronJobEnabledRequest,
     ) => Promise<messages.AdminSetCronJobEnabledResponse>;

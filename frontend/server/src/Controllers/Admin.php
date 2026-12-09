@@ -22,6 +22,8 @@
   * @psalm-type RoleDetails=array{role: RoleSummary, permissions: list<RolePermission>}
   * @psalm-type RoleAssignment=array{name: string, acl_id: int, resource_type: string, resource_alias: null|string}
   * @psalm-type RoleAssignmentsResponse=array{assignments: list<RoleAssignment>, total_rows: int}
+  * @psalm-type AdminSchoolReviewRow=array{school_id: int, name: string, country_id: null|string, state_id: null|string, country_name: null|string, state_name: null|string}
+  * @psalm-type AdminSchoolReferenceCounts=array{identities_schools: int, courses: int, user_rank: int, submissions: int, coder_of_the_month: int, school_of_the_month: int, schools_problems_solved_per_month: int}
   */
 class Admin extends \OmegaUp\Controllers\Controller {
     const MAINTENANCE_MESSAGE_ES_KEY = 'maintenance_message_es';
@@ -45,6 +47,7 @@ class Admin extends \OmegaUp\Controllers\Controller {
     const RECOMMENDATION_MODEL_RUNS_LIMIT = 20;
     const ROLE_ASSIGNMENTS_PAGE_SIZE = 20;
     const ROLE_ASSIGNMENTS_MAX_PAGE_SIZE = 100;
+    const SCHOOL_REVIEW_QUERY_MAX_LENGTH = 128;
 
     /**
      * Get stats for an overall platform report.
@@ -809,5 +812,93 @@ class Admin extends \OmegaUp\Controllers\Controller {
             $page,
             $pageSize
         );
+    }
+
+    /**
+     * Searches schools by ID or name for administrative review.
+     *
+     * Only users with Admin/Support access can use this endpoint.
+     * Results include school identifiers and geographic information
+     * to help distinguish schools before reviewing possible duplicates.
+     *
+     * @omegaup-request-param string $query
+     *
+     * @return array{schools: list<AdminSchoolReviewRow>}
+     */
+    public static function apiSearchSchools(
+        \OmegaUp\Request $r
+    ): array {
+        $r->ensureUserHasAdministrativeAccess();
+
+        $query = trim($r->ensureString('query'));
+
+        if ($query === '') {
+            throw new \OmegaUp\Exceptions\InvalidParameterException(
+                'parameterEmpty',
+                'query'
+            );
+        }
+        if (mb_strlen($query) > self::SCHOOL_REVIEW_QUERY_MAX_LENGTH) {
+            throw new \OmegaUp\Exceptions\InvalidParameterException(
+                'parameterInvalid',
+                'query'
+            );
+        }
+
+        $schools = [];
+
+        foreach (
+            \OmegaUp\DAO\Schools::searchForAdminReview($query) as $school
+        ) {
+            $schools[] = [
+                'school_id' => intval($school['school_id']),
+                'name' => $school['name'],
+                'country_id' => $school['country_id'],
+                'state_id' => $school['state_id'],
+                'country_name' => $school['country_name'],
+                'state_name' => $school['state_name'],
+            ];
+        }
+
+        return ['schools' => $schools];
+    }
+
+    /**
+     * Gets school details and direct reference counts for administrative review.
+     *
+     * @omegaup-request-param int $school_id
+     *
+     * @return array{school: AdminSchoolReviewRow, reference_counts: AdminSchoolReferenceCounts}
+     */
+    public static function apiGetSchoolDetails(\OmegaUp\Request $r): array {
+        $r->ensureUserHasAdministrativeAccess();
+
+        /** @var mixed $schoolIdValue */
+        $schoolIdValue = $r['school_id'];
+        if (
+            !is_null($schoolIdValue) &&
+            (
+                (!is_int($schoolIdValue) && !is_string($schoolIdValue)) ||
+                !ctype_digit(strval($schoolIdValue)) ||
+                strlen(strval($schoolIdValue)) > 10
+            )
+        ) {
+            throw new \OmegaUp\Exceptions\InvalidParameterException(
+                'parameterInvalid',
+                'school_id'
+            );
+        }
+        $schoolId = $r->ensureInt('school_id', 1, 2147483647);
+        $school = \OmegaUp\DAO\Schools::getForAdminReview($schoolId);
+        if (is_null($school)) {
+            throw new \OmegaUp\Exceptions\NotFoundException('schoolNotFound');
+        }
+
+        return [
+            'school' => $school,
+            'reference_counts' => \OmegaUp\DAO\Schools::getReferenceCountsForAdminReview(
+                $schoolId
+            ),
+        ];
     }
 }

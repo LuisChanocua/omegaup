@@ -168,6 +168,10 @@ export const Admin = {
     messages.AdminGetRolesRequest,
     messages.AdminGetRolesResponse
   >('/api/admin/getRoles/'),
+  getSchoolDetails: apiCall<
+    messages.AdminGetSchoolDetailsRequest,
+    messages.AdminGetSchoolDetailsResponse
+  >('/api/admin/getSchoolDetails/'),
   getSystemSettings: apiCall<
     messages.AdminGetSystemSettingsRequest,
     messages.AdminGetSystemSettingsResponse
@@ -180,6 +184,10 @@ export const Admin = {
     messages.AdminRerunCronRequest,
     messages.AdminRerunCronResponse
   >('/api/admin/rerunCron/'),
+  searchSchools: apiCall<
+    messages.AdminSearchSchoolsRequest,
+    messages.AdminSearchSchoolsResponse
+  >('/api/admin/searchSchools/'),
   setCronJobEnabled: apiCall<
     messages.AdminSetCronJobEnabledRequest,
     messages.AdminSetCronJobEnabledResponse

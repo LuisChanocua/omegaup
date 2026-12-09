@@ -281,4 +281,159 @@ class Schools extends \OmegaUp\DAO\Base\Schools {
             [$startTimestamp, $endTimestamp]
         );
     }
+
+    /**
+     * Searches schools by ID or name for administrative review.
+     *
+     * @return list<array{school_id: int, name: string, country_id: null|string, state_id: null|string, country_name: null|string, state_name: null|string}>
+     */
+    public static function searchForAdminReview(string $query): array {
+        $query = trim($query);
+        if ($query === '') {
+            return [];
+        }
+
+        $numericQuery = ltrim($query, '0');
+        $schoolId = ctype_digit($query) && $numericQuery !== '' &&
+            floatval($numericQuery) <= 2147483647
+            ? intval($numericQuery)
+            : null;
+        // An explicit escape character keeps backslashes in names literal.
+        $escapedQuery = str_replace(
+            ['!', '%', '_'],
+            ['!!', '!%', '!_'],
+            $query
+        );
+
+        $sql = '
+        SELECT
+            s.school_id,
+            s.name,
+            s.country_id,
+            s.state_id,
+            c.name AS country_name,
+            st.name AS state_name
+        FROM
+            Schools s
+        LEFT JOIN
+            Countries c ON c.country_id = s.country_id
+        LEFT JOIN
+            States st ON st.country_id = s.country_id
+                AND st.state_id = s.state_id
+        WHERE
+            s.school_id = ?
+            OR s.name LIKE CONCAT(\'%\', ?, \'%\') ESCAPE \'!\'
+        ORDER BY
+            CASE WHEN s.school_id = ? THEN 0 ELSE 1 END,
+            s.name,
+            s.school_id
+        LIMIT 20';
+
+        /** @var list<array{school_id: int, name: string, country_id: null|string, state_id: null|string, country_name: null|string, state_name: null|string}> */
+        return \OmegaUp\MySQLConnection::getInstance()->GetAll(
+            $sql,
+            [$schoolId, $escapedQuery, $schoolId]
+        );
+    }
+
+    /**
+     * Gets the basic school details needed for administrative review.
+     *
+     * @return null|array{school_id: int, name: string, country_id: null|string, state_id: null|string, country_name: null|string, state_name: null|string}
+     */
+    public static function getForAdminReview(int $schoolId): ?array {
+        $sql = '
+        SELECT
+            s.school_id,
+            s.name,
+            s.country_id,
+            s.state_id,
+            c.name AS country_name,
+            st.name AS state_name
+        FROM
+            Schools s
+        LEFT JOIN
+            Countries c ON c.country_id = s.country_id
+        LEFT JOIN
+            States st ON st.country_id = s.country_id
+                AND st.state_id = s.state_id
+        WHERE
+            s.school_id = ?';
+
+        /** @var null|array{school_id: int|string, name: string, country_id: null|string, state_id: null|string, country_name: null|string, state_name: null|string} $row */
+        $row = \OmegaUp\MySQLConnection::getInstance()->GetRow(
+            $sql,
+            [$schoolId]
+        );
+        if (is_null($row)) {
+            return null;
+        }
+
+        return [
+            'school_id' => intval($row['school_id']),
+            'name' => $row['name'],
+            'country_id' => $row['country_id'],
+            'state_id' => $row['state_id'],
+            'country_name' => $row['country_name'],
+            'state_name' => $row['state_name'],
+        ];
+    }
+
+    /**
+     * Counts direct school references for administrative review.
+     *
+     * @return array{
+     *     identities_schools: int,
+     *     courses: int,
+     *     user_rank: int,
+     *     submissions: int,
+     *     coder_of_the_month: int,
+     *     school_of_the_month: int,
+     *     schools_problems_solved_per_month: int
+     * }
+     */
+    public static function getReferenceCountsForAdminReview(
+        int $schoolId
+    ): array {
+        $sql = '
+        SELECT
+            (SELECT COUNT(*) FROM Identities_Schools
+             WHERE school_id = ?) AS identities_schools,
+            (SELECT COUNT(*) FROM Courses
+             WHERE school_id = ?) AS courses,
+            (SELECT COUNT(*) FROM User_Rank
+             WHERE school_id = ?) AS user_rank,
+            (SELECT COUNT(*) FROM Submissions
+             WHERE school_id = ?) AS submissions,
+            (SELECT COUNT(*) FROM Coder_Of_The_Month
+             WHERE school_id = ?) AS coder_of_the_month,
+            (SELECT COUNT(*) FROM School_Of_The_Month
+             WHERE school_id = ?) AS school_of_the_month,
+            (SELECT COUNT(*) FROM Schools_Problems_Solved_Per_Month
+             WHERE school_id = ?) AS schools_problems_solved_per_month
+        ';
+
+        /** @var null|array<string, int|string> $row */
+        $row = \OmegaUp\MySQLConnection::getInstance()->GetRow(
+            $sql,
+            array_fill(0, 7, $schoolId)
+        );
+        if (is_null($row)) {
+            throw new \RuntimeException(
+                'Could not retrieve school reference counts'
+            );
+        }
+
+        return [
+            'identities_schools' => intval($row['identities_schools']),
+            'courses' => intval($row['courses']),
+            'user_rank' => intval($row['user_rank']),
+            'submissions' => intval($row['submissions']),
+            'coder_of_the_month' => intval($row['coder_of_the_month']),
+            'school_of_the_month' => intval($row['school_of_the_month']),
+            'schools_problems_solved_per_month' => intval(
+                $row['schools_problems_solved_per_month']
+            ),
+        ];
+    }
 }

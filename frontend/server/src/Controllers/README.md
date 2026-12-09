@@ -7,9 +7,11 @@
   - [`/api/admin/getRoleAssignments/`](#apiadmingetroleassignments)
   - [`/api/admin/getRoleDetails/`](#apiadmingetroledetails)
   - [`/api/admin/getRoles/`](#apiadmingetroles)
+  - [`/api/admin/getSchoolDetails/`](#apiadmingetschooldetails)
   - [`/api/admin/getSystemSettings/`](#apiadmingetsystemsettings)
   - [`/api/admin/platformReportStats/`](#apiadminplatformreportstats)
   - [`/api/admin/rerunCron/`](#apiadminreruncron)
+  - [`/api/admin/searchSchools/`](#apiadminsearchschools)
   - [`/api/admin/setCronJobEnabled/`](#apiadminsetcronjobenabled)
   - [`/api/admin/setMaintenanceMode/`](#apiadminsetmaintenancemode)
   - [`/api/admin/updateSystemSettings/`](#apiadminupdatesystemsettings)
@@ -432,6 +434,49 @@ types.RoleDetails;
 | ------- | ------------------------- |
 | `roles` | `List[types.RoleSummary]` |
 
+## `/api/admin/getSchoolDetails/`
+
+### Description
+
+Gets school details and direct reference counts for administrative review.
+
+### Parameters
+
+| Name        | Type  | Description | Required |
+| ----------- | ----- | ----------- | -------- |
+| `school_id` | `int` |             | ✓        |
+
+### Returns
+
+| Name               | Type                               |
+| ------------------ | ---------------------------------- |
+| `reference_counts` | `types.AdminSchoolReferenceCounts` |
+
+**`types.AdminSchoolReferenceCounts` fields:**
+
+| Name                                | Type     | Required |
+| ----------------------------------- | -------- | -------- |
+| `coder_of_the_month`                | `number` | ✓        |
+| `courses`                           | `number` | ✓        |
+| `identities_schools`                | `number` | ✓        |
+| `school_of_the_month`               | `number` | ✓        |
+| `schools_problems_solved_per_month` | `number` | ✓        |
+| `submissions`                       | `number` | ✓        |
+| `user_rank`                         | `number` | ✓        |
+
+| `school` | `types.AdminSchoolReviewRow` |
+
+**`types.AdminSchoolReviewRow` fields:**
+
+| Name           | Type     | Required |
+| -------------- | -------- | -------- |
+| `country_id`   | `string` |          |
+| `country_name` | `string` |          |
+| `name`         | `string` | ✓        |
+| `school_id`    | `number` | ✓        |
+| `state_id`     | `string` |          |
+| `state_name`   | `string` |          |
+
 ## `/api/admin/getSystemSettings/`
 
 ### Description
@@ -481,6 +526,28 @@ Queues a manual rerun of a registered cron job for a worker to pick up.
 | Name     | Type      |
 | -------- | --------- |
 | `queued` | `boolean` |
+
+## `/api/admin/searchSchools/`
+
+### Description
+
+Searches schools by ID or name for administrative review.
+
+Only users with Admin/Support access can use this endpoint.
+Results include school identifiers and geographic information
+to help distinguish schools before reviewing possible duplicates.
+
+### Parameters
+
+| Name    | Type     | Description | Required |
+| ------- | -------- | ----------- | -------- |
+| `query` | `string` |             | ✓        |
+
+### Returns
+
+| Name      | Type                               |
+| --------- | ---------------------------------- |
+| `schools` | `List[types.AdminSchoolReviewRow]` |
 
 ## `/api/admin/setCronJobEnabled/`
 
